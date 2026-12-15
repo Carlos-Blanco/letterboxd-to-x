@@ -34,6 +34,10 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Publish new ratings
         id: publish
@@ -48,6 +52,8 @@ jobs:
           # Opcional: sin él se usa la única cuenta de X conectada en Buffer.
           BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}
           TMDB_API_READ_ACCESS_TOKEN: ${{ secrets.TMDB_API_READ_ACCESS_TOKEN }}
+          # Para subir las tarjetas de las películas a la rama `cards`.
+          GITHUB_TOKEN: ${{ github.token }}
 
       # También si falla la publicación: las entradas ya publicadas en esta
       # ejecución se volverían a publicar en la siguiente.

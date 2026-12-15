@@ -5,9 +5,13 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "check-buffer": "node scripts/check-buffer.js"
+    "check-buffer": "node scripts/check-buffer.js",
+    "preview-card": "node scripts/preview-card.js"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1"
   }
 }

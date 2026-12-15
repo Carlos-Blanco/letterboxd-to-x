@@ -12,6 +12,19 @@ El post lleva el título y el año: `🍿 He visto 'The Odyssey' (2026)`. Para a
 
 Solo se publican las entradas del diario que llevan valoración: el RSS también incluye las listas del perfil (`letterboxd-list-*`) y las películas vistas sin puntuar, y esas se ignoran. El bot recuerda en `last-posted.json` la última entrada publicada y publica las que el RSS muestra por encima de ella.
 
+### Tarjeta de la valoración
+
+En lugar del póster suelto, el post de cada película lleva una tarjeta de 1080×1350 generada en el momento: el póster de TMDB sobre fondo carbón con el fondo de la película difuminado, el título y el año debajo, las estrellas doradas con la nota numérica (`4,5/5`) y la firma «MY FILM DIARY». Se dibuja con [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas) y las fuentes de `assets/fonts` (Playfair Display e Inter, licencia OFL).
+
+Como Buffer solo admite imágenes por URL pública, el bot sube cada tarjeta a la rama `cards` de este repositorio (la crea la primera vez, sin historia común con `main`) y pasa su dirección de `raw.githubusercontent.com`. Usa el `GITHUB_TOKEN` del workflow, así que no hace falta ningún secreto nuevo, pero el repositorio tiene que ser público. Si la tarjeta no se puede generar o subir, o se ejecuta en local sin `GITHUB_TOKEN`, el post sale con el póster como antes.
+
+Para revisar el diseño sin publicar nada:
+
+```sh
+npm install
+npm run preview-card -- "Interstellar" 2014 4.5 <url-del-póster> [url-del-fondo] [salida.png]
+```
+
 ## Hardcover
 
 El post lleva el título y el autor: `📚 He leído 'Holly', de Stephen King`.
@@ -98,4 +111,4 @@ GitHub responde `204` cuando acepta la petición. Si coinciden dos ejecuciones, 
 
 ## Ejecución local
 
-Requiere Node.js 20 o superior. Exporta `BUFFER_API_KEY` (y `HARDCOVER_API_KEY`, `PSN_NPSSO` y `TMDB_API_READ_ACCESS_TOKEN` si quieres) y ejecuta `npm start`. Publica de verdad y actualiza los ficheros `*-posted.json`.
+Requiere Node.js 20 o superior. Instala las dependencias con `npm install`, exporta `BUFFER_API_KEY` (y `HARDCOVER_API_KEY`, `PSN_NPSSO` y `TMDB_API_READ_ACCESS_TOKEN` si quieres) y ejecuta `npm start`. Publica de verdad y actualiza los ficheros `*-posted.json`.

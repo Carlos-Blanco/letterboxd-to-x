@@ -1,5 +1,7 @@
 // Valoraciones de películas: RSS del perfil de Letterboxd, con la portada de TMDB.
 import { fetchItems, htmlToText, readState, tag, writeState } from './feed.js';
+import { renderCard } from './card.js';
+import { canHost, hostImage } from './host.js';
 import { fitText, publish } from './post.js';
 
 const FEED_URL = process.env.LETTERBOXD_RSS_URL ?? 'https://letterboxd.com/charlie_white/rss/';
@@ -25,7 +27,7 @@ function parseItems(items) {
     const ratingText = memberRating
       ? '⭐'.repeat(Math.floor(ratingValue)) + (ratingValue % 1 >= 0.5 ? '½' : '')
       : '';
-    return { id, title: filmTitle, year, rating: ratingText, review, image, tmdbId: tag(item, 'tmdb:movieId') };
+    return { id, title: filmTitle, year, rating: ratingText, ratingValue, review, image, tmdbId: tag(item, 'tmdb:movieId') };
   }).filter((entry) => entry.id && entry.title && entry.rating);
   // El RSS mezcla las entradas del diario con las listas del perfil
   // (`letterboxd-list-*`), que no llevan `memberRating`: exigir una valoración
@@ -49,15 +51,19 @@ async function tmdb(path, params = {}) {
   return response.json();
 }
 
-async function tmdbPosterUrl(entry) {
-  if (!TMDB_API_READ_ACCESS_TOKEN) return entry.image;
+const tmdbImage = (path, size) => path && `https://image.tmdb.org/t/p/${size}${path}`;
+
+// Póster y fondo de la película: { poster, backdrop }. Sin TMDB, solo la imagen del RSS.
+async function tmdbImages(entry) {
+  const fallback = { poster: entry.image };
+  if (!TMDB_API_READ_ACCESS_TOKEN) return fallback;
 
   try {
     // El RSS de Letterboxd ya trae <tmdb:movieId>, así que pedimos la ficha
     // exacta en lugar de adivinarla buscando por título.
     if (entry.tmdbId) {
       const film = await tmdb(`/movie/${entry.tmdbId}`);
-      if (film?.poster_path) return `https://image.tmdb.org/t/p/w500${film.poster_path}`;
+      if (film?.poster_path) return { poster: tmdbImage(film.poster_path, 'w780'), backdrop: tmdbImage(film.backdrop_path, 'w1280') };
     }
 
     const params = { query: entry.title };
@@ -72,12 +78,29 @@ async function tmdbPosterUrl(entry) {
 
     if (!match) {
       console.warn(`TMDB no encontró una coincidencia segura para «${entry.title}»${entry.year ? ` (${entry.year})` : ''}; usaré la imagen del RSS si existe.`);
-      return entry.image;
+      return fallback;
     }
-    return `https://image.tmdb.org/t/p/w500${match.poster_path}`;
+    return { poster: tmdbImage(match.poster_path, 'w780'), backdrop: tmdbImage(match.backdrop_path, 'w1280') };
   } catch (error) {
     console.warn(`Error consultando TMDB (${error.message}); usaré la imagen del RSS si existe.`);
-    return entry.image;
+    return fallback;
+  }
+}
+
+// Genera la tarjeta (póster, título, año y estrellas) y la aloja; si algo
+// falla, el post sale con el póster sin más.
+async function imageUrl(entry) {
+  const { poster, backdrop } = await tmdbImages(entry);
+  if (!poster || !canHost()) return poster;
+  try {
+    const png = await renderCard({
+      title: entry.title, year: entry.year, rating: entry.ratingValue, posterUrl: poster, backdropUrl: backdrop,
+    });
+    const name = entry.id.replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
+    return await hostImage(`letterboxd/${name}.png`, png);
+  } catch (error) {
+    console.warn(`No pude generar la tarjeta de «${entry.title}» (${error.message}); publico el póster.`);
+    return poster;
   }
 }
 
@@ -106,7 +129,7 @@ export async function run() {
     await publish({
       title: entry.title,
       text: fitText((review) => composeText(entry, review), entry.review),
-      imageUrl: await tmdbPosterUrl(entry),
+      imageUrl: await imageUrl(entry),
     });
     await writeState(STATE_FILE, { lastPostedId: entry.id });
   }
