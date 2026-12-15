@@ -105,9 +105,9 @@ async function imageUrl(entry) {
 }
 
 function composeText(entry, review) {
-  const header = `🍿 He visto '${entry.title}'${entry.year ? ` (${entry.year})` : ''}`;
-  const details = [entry.rating, review].filter(Boolean).join('\n');
-  const cuerpo = [header, details].filter(Boolean).join('\n');
+  // Sin estrellas en el texto: la valoración ya va en la tarjeta.
+  const header = `🍿 Acabo de ver '${entry.title}'${entry.year ? ` (${entry.year})` : ''}`;
+  const cuerpo = [header, review].filter(Boolean).join('\n');
   return LETTERBOXD_PROFILE_URL ? `${cuerpo}\n\n${LETTERBOXD_PROFILE_URL}` : cuerpo;
 }
 
