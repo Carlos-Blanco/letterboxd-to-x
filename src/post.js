@@ -47,18 +47,21 @@ export function fitText(compose, review) {
 
 let channelId;
 
-export async function publish({ title, text, imageUrl }) {
+// `textWithoutImage`: texto alternativo por si el post acaba saliendo sin imagen.
+export async function publish({ title, text, imageUrl, textWithoutImage = text }) {
   // Se resuelve al publicar por primera vez: las ejecuciones sin novedades no
   // gastan peticiones de Buffer.
   channelId ??= await resolveChannelId();
   if (!imageUrl) console.warn(`Sin portada disponible para «${title}»; publico solo el texto.`);
 
+  if (!imageUrl) text = textWithoutImage;
   let result = await sharePost(channelId, text, imageUrl);
   let withCover = Boolean(imageUrl);
   if (result.rejection && imageUrl) {
     // Publicamos igualmente sin portada: si no, la entrada se queda atascada y
     // el workflow reintenta la misma valoración cada 15 minutos sin publicar nada.
     console.warn(`Buffer rechazó el post de «${title}» con portada (${result.rejection}); lo intento solo con el texto.`);
+    text = textWithoutImage;
     result = await sharePost(channelId, text);
     withCover = false;
   }

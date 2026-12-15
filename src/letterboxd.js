@@ -87,27 +87,28 @@ async function tmdbImages(entry) {
   }
 }
 
-// Genera la tarjeta (póster, título, año y estrellas) y la aloja; si algo
-// falla, el post sale con el póster sin más.
-async function imageUrl(entry) {
+// Genera la tarjeta (póster, título, año y estrellas) y la aloja. Devuelve
+// { url, card }: si algo falla, `url` es el póster sin más y `card` es false.
+async function image(entry) {
   const { poster, backdrop } = await tmdbImages(entry);
-  if (!poster || !canHost()) return poster;
+  if (!poster || !canHost()) return { url: poster, card: false };
   try {
     const png = await renderCard({
       title: entry.title, year: entry.year, rating: entry.ratingValue, posterUrl: poster, backdropUrl: backdrop,
     });
     const name = entry.id.replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
-    return await hostImage(`letterboxd/${name}.png`, png);
+    return { url: await hostImage(`letterboxd/${name}.png`, png), card: true };
   } catch (error) {
     console.warn(`No pude generar la tarjeta de «${entry.title}» (${error.message}); publico el póster.`);
-    return poster;
+    return { url: poster, card: false };
   }
 }
 
-function composeText(entry, review) {
-  // Sin estrellas en el texto: la valoración ya va en la tarjeta.
+// Las estrellas solo van en el texto cuando el post no lleva la tarjeta, que
+// ya las muestra.
+function composeText(entry, review, withRating) {
   const header = `🍿 Acabo de ver '${entry.title}'${entry.year ? ` (${entry.year})` : ''}`;
-  const cuerpo = [header, review].filter(Boolean).join('\n');
+  const cuerpo = [header, withRating && entry.rating, review].filter(Boolean).join('\n');
   return LETTERBOXD_PROFILE_URL ? `${cuerpo}\n\n${LETTERBOXD_PROFILE_URL}` : cuerpo;
 }
 
@@ -126,10 +127,14 @@ export async function run() {
   const pending = lastIndex === -1 ? [entries[0]] : entries.slice(0, lastIndex).reverse();
   if (!pending.length) console.log('Letterboxd: no hay valoraciones nuevas.');
   for (const entry of pending) {
+    const { url, card } = await image(entry);
+    const textWithRating = fitText((review) => composeText(entry, review, true), entry.review);
     await publish({
       title: entry.title,
-      text: fitText((review) => composeText(entry, review), entry.review),
-      imageUrl: await imageUrl(entry),
+      text: card ? fitText((review) => composeText(entry, review, false), entry.review) : textWithRating,
+      imageUrl: url,
+      // Si Buffer rechaza la tarjeta, el post sale sin imagen y con las estrellas.
+      textWithoutImage: textWithRating,
     });
     await writeState(STATE_FILE, { lastPostedId: entry.id });
   }
