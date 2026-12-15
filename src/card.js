@@ -1,6 +1,6 @@
 // Tarjeta de valoración: póster de TMDB sobre fondo carbón con el fondo de la
 // película difuminado, título y año debajo, estrellas doradas, nota numérica y
-// la firma «MY FILM DIARY». Devuelve un PNG de 1080×1350 (4:5, el formato
+// la firma «DIARIO DE CINE». Devuelve un PNG de 1080×1350 (4:5, el formato
 // vertical más alto que X muestra sin recortar en el timeline).
 import { createCanvas, GlobalFonts, loadImage } from '@napi-rs/canvas';
 
@@ -264,7 +264,7 @@ export async function renderCard({ title, year, rating, posterUrl, backdropUrl }
   hairline(ctx, WIDTH / 2 + 48, WIDTH - 150, reelY, 0.22);
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.font = `500 24px "${SANS}"`;
-  drawSpaced(ctx, 'MY FILM DIARY', WIDTH / 2, footerY, 9);
+  drawSpaced(ctx, 'DIARIO DE CINE', WIDTH / 2, footerY, 9);
 
   return canvas.encode('png');
 }

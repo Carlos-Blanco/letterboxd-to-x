@@ -14,7 +14,7 @@ Solo se publican las entradas del diario que llevan valoración: el RSS también
 
 ### Tarjeta de la valoración
 
-En lugar del póster suelto, el post de cada película lleva una tarjeta de 1080×1350 generada en el momento: el póster de TMDB sobre fondo carbón con el fondo de la película difuminado, el título y el año debajo, las estrellas doradas con la nota numérica (`4,5/5`) y la firma «MY FILM DIARY». Se dibuja con [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas) y las fuentes de `assets/fonts` (Playfair Display e Inter, licencia OFL).
+En lugar del póster suelto, el post de cada película lleva una tarjeta de 1080×1350 generada en el momento: el póster de TMDB sobre fondo carbón con el fondo de la película difuminado, el título y el año debajo, las estrellas doradas con la nota numérica (`4,5/5`) y la firma «DIARIO DE CINE». Se dibuja con [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas) y las fuentes de `assets/fonts` (Playfair Display e Inter, licencia OFL).
 
 Como Buffer solo admite imágenes por URL pública, el bot sube cada tarjeta a la rama `cards` de este repositorio (la crea la primera vez, sin historia común con `main`) y pasa su dirección de `raw.githubusercontent.com`. Usa el `GITHUB_TOKEN` del workflow, así que no hace falta ningún secreto nuevo, pero el repositorio tiene que ser público. Si la tarjeta no se puede generar o subir, o se ejecuta en local sin `GITHUB_TOKEN`, el post sale con el póster como antes.
 
