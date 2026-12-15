@@ -1,5 +1,6 @@
 // Valoraciones de películas: RSS del perfil de Letterboxd, con la portada de TMDB.
 import { fetchItems, htmlToText, readState, tag, writeState } from './feed.js';
+import { createHash } from 'node:crypto';
 import { renderCard } from './card.js';
 import { canHost, hostImage } from './host.js';
 import { fitText, publish } from './post.js';
@@ -96,7 +97,10 @@ async function image(entry) {
     const png = await renderCard({
       title: entry.title, year: entry.year, rating: entry.ratingValue, posterUrl: poster, backdropUrl: backdrop,
     });
-    const name = entry.id.replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
+    // El nombre lleva un resumen del contenido: si la tarjeta cambia, la URL
+    // también, y ni la caché de GitHub ni la de Buffer sirven la versión vieja.
+    const hash = createHash('sha256').update(png).digest('hex').slice(0, 10);
+    const name = `${entry.id.replace(/[^a-z0-9-]+/gi, '-').toLowerCase()}-${hash}`;
     return { url: await hostImage(`letterboxd/${name}.png`, png), card: true };
   } catch (error) {
     console.warn(`No pude generar la tarjeta de «${entry.title}» (${error.message}); publico el póster.`);
